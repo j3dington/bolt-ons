@@ -4,19 +4,19 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Repair Dashboard - Cloud Connected</title>
-  
+ 
   <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
   <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
   <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  
+ 
   <style>
       .custom-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
       .custom-scrollbar::-webkit-scrollbar-track { background: #0f172a; }
       .custom-scrollbar::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
       .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #475569; }
-      input[type=number]::-webkit-inner-spin-button, 
+      input[type=number]::-webkit-inner-spin-button,
       input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
       .animate-fade-in { animation: fadeIn 0.3s ease-in-out; }
       @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
@@ -25,17 +25,20 @@
 <body class="bg-slate-950 text-slate-300 font-sans selection:bg-blue-500 selection:text-white">
   <div id="root"></div>
 
+
   <script type="text/babel">
     const { useState, useRef, useEffect } = React;
+
 
     // ============================================================================
     // KEYS
     // ============================================================================
     const SUPABASE_URL = 'https://mcvylavobvnyaxtrgijp.supabase.co';
     const SUPABASE_KEY = 'sb_publishable_VcL8KYv7Q9fVjqVrKyVF3g_6OKxw188';
-    
+   
     // Initialize Database Connection
     const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
 
     // ============================================================================
     // DATA LISTS
@@ -94,10 +97,12 @@
           '60MM PSU Fan Grills (Silver)',
           '60MM PSU Fan Grills (Black)'
     ];
-	
+   
     const LOCATION_TYPES = ['PALLET', 'BIN'];
     const OWNERSHIP_OPTIONS = ['No Owner', 'RET', 'ENT', 'CMP', 'S2H'];
-	const MODEL_OPTIONS = ['S19', 'S21', 'WHATSMINER', 'JPRO', 'MIX', 'XP', 'AVALON'];
+    const MODEL_OPTIONS = ['S19', 'S21', 'WHATSMINER', 'JPRO', 'MIX', 'XP', 'AVALON'];
+
+
 
 
     // ============================================================================
@@ -121,6 +126,7 @@
       }
     }
 
+
     // ============================================================================
     // COMPONENT: LOGIN
     // ============================================================================
@@ -130,11 +136,13 @@
       const [isRegistering, setIsRegistering] = useState(false);
       const [users, setUsers] = useState({});
 
+
       // Note: For now, users are still local. We can move users to Supabase later!
       useEffect(() => {
         const saved = localStorage.getItem('app_users');
         if (saved) setUsers(JSON.parse(saved));
       }, []);
+
 
       const handleSubmit = (e) => {
         e.preventDefault();
@@ -149,10 +157,11 @@
         }
       };
 
+
       return (
         <div className="min-h-screen flex items-center justify-center p-6 bg-[conic-gradient(at_top_right,_var(--tw-gradient-stops))] from-slate-900 via-slate-950 to-black">
           <div className="w-full max-w-md bg-slate-900/50 backdrop-blur-xl border border-slate-800 p-8 rounded-3xl shadow-2xl">
-            <h1 className="text-3xl font-bold text-white text-center mb-8 tracking-tighter">REPAIR<span className="text-blue-500">OS</span></h1>
+            <h1 className="text-3xl font-bold text-white text-center mb-8 tracking-tighter">CMP<span className="text-blue-500">Testing</span></h1>
             <form onSubmit={handleSubmit} className="space-y-4">
                 <input type="text" value={username} onChange={e=>setUsername(e.target.value)} placeholder="Username (First.Last)" className="w-full bg-black/50 border border-slate-700 rounded-xl p-4 text-white focus:border-blue-500 outline-none" />
                 <input type="password" value={password} onChange={e=>setPassword(e.target.value)} placeholder="Password" className="w-full bg-black/50 border border-slate-700 rounded-xl p-4 text-white focus:border-blue-500 outline-none" />
@@ -168,6 +177,7 @@
       );
     }
 
+
     // ============================================================================
     // COMPONENT: HISTORY TAB (Reads from Supabase)
     // ============================================================================
@@ -176,10 +186,12 @@
       const [logs, setLogs] = useState([]);
       const [loading, setLoading] = useState(false);
 
+
       // Fetch logs when tab opens
       useEffect(() => {
           fetchLogs();
       }, []);
+
 
       async function fetchLogs() {
           setLoading(true);
@@ -188,10 +200,12 @@
           setLoading(false);
       }
 
+
       // Filter locally for speed
-      const results = query.trim() 
-        ? logs.filter(log => query.toLowerCase().split(/\s+/).some(term => (log.serial||'').toLowerCase().includes(term))) 
+      const results = query.trim()
+        ? logs.filter(log => query.toLowerCase().split(/\s+/).some(term => (log.serial||'').toLowerCase().includes(term)))
         : logs;
+
 
       return (
         <div className="h-full flex flex-col space-y-6">
@@ -205,6 +219,7 @@
                     className="w-full h-24 bg-black/40 border border-slate-700 rounded-xl p-4 font-mono text-sm focus:border-blue-500 outline-none transition-all"
                 ></textarea>
             </div>
+
 
             <div className="flex-1 bg-slate-900/50 border border-slate-800 rounded-2xl overflow-hidden flex flex-col">
                 <div className="p-4 border-b border-slate-800 flex justify-between items-center">
@@ -235,11 +250,12 @@
       );
     }
 
+
     // ============================================================================
     // COMPONENT: BOLT-ON TAB (Writes to Supabase)
     // ============================================================================
     function BoltOnTab({ user }) {
-      const [station, setStation] = useState(null); 
+      const [station, setStation] = useState(null);
       const [serial, setSerial] = useState('');
       const [parts, setParts] = useState([]);
       const [input, setInput] = useState('');
@@ -249,11 +265,14 @@
       const [recentLogs, setRecentLogs] = useState([]); // Local history for this session
       const inputRef = useRef(null);
 
+
       useEffect(() => { if(station && inputRef.current) inputRef.current.focus(); }, [station, serial, qtyMode, parts]);
+
 
       // --- SUPABASE SAVE ---
       const save = async () => {
           if (!serial) return;
+
 
           const newEntry = {
               serial: serial,
@@ -264,10 +283,12 @@
               date: new Date().toLocaleDateString()
           };
 
+
           // 1. Optimistic Update (Show it immediately)
           setRecentLogs([newEntry, ...recentLogs]);
           setSerial(''); setParts([]); setInput('');
           playSound('success');
+
 
           // 2. Send to Cloud
           const { error } = await supabase.from('repair_logs').insert([newEntry]);
@@ -276,6 +297,7 @@
               alert('Error saving to database! Check console.');
           }
       };
+
 
       // --- EDIT LOGIC (Pulls from local session history) ---
       const handleEdit = (entry, index) => {
@@ -288,32 +310,35 @@
           setRecentLogs(newList);
       };
 
+
       const handleScan = (e) => {
           if (e.key !== 'Enter') return;
           const val = input.trim();
           if(!val) return;
-          if (!serial) { setSerial(val); setInput(''); playSound('success'); } 
+          if (!serial) { setSerial(val); setInput(''); playSound('success'); }
           else if (qtyMode) {
               const q = parseInt(val);
-              if(q > 0) { addPart(pendingPart, q); setQtyMode(false); setPendingPart(null); setInput(''); playSound('success'); } 
+              if(q > 0) { addPart(pendingPart, q); setQtyMode(false); setPendingPart(null); setInput(''); playSound('success'); }
               else { playSound('error'); }
           } else {
               const match = PARTS_LIST.find(p => p.toLowerCase() === val.toLowerCase()) || val;
               addPart(match, 1); setInput(''); playSound('success');
           }
       };
-      
+     
       const handleInput = (e) => {
           const val = e.target.value; setInput(val);
           if (serial && !qtyMode && val) setSuggestions(PARTS_LIST.filter(p => p.toLowerCase().includes(val.toLowerCase())).slice(0, 8));
           else setSuggestions([]);
       };
 
+
       const addPart = (name, qty) => {
           const exists = parts.find(p => p.part === name);
           if (exists) setParts(parts.map(p => p.id === exists.id ? {...p, quantity: p.quantity + qty} : p));
           else setParts([...parts, { id: Date.now(), part: name, quantity: qty }]);
       };
+
 
       if (!station) return (
           <div className="h-full flex items-center justify-center">
@@ -325,15 +350,16 @@
           </div>
       );
 
+
       return (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 h-full">
             <div className="flex flex-col space-y-6">
-                <div className="bg-slate-900/50 border border-slate-800 p-6 rounded-2xl relative z-20"> 
+                <div className="bg-slate-900/50 border border-slate-800 p-6 rounded-2xl relative z-20">
                     <div className="flex justify-between items-start mb-6">
                         <div><p className="text-xs font-bold text-slate-500 uppercase tracking-widest">Active Station</p><h2 className="text-2xl font-bold text-white">{station}</h2></div>
                         <button onClick={() => setStation(null)} className="text-xs text-slate-500 hover:text-white underline">Change</button>
                     </div>
-                    <div className="relative z-50"> 
+                    <div className="relative z-50">
                         <input ref={inputRef} type="text" value={input} onChange={handleInput} onKeyDown={handleScan} placeholder={!serial ? "Scan Serial..." : qtyMode ? "Enter Quantity..." : "Scan Part..."} className="w-full bg-black/40 border border-slate-700 text-2xl p-4 rounded-xl text-white focus:border-blue-500 outline-none font-mono" />
                         {suggestions.length > 0 && (
                             <div className="absolute top-full left-0 w-full bg-slate-800 border border-slate-600 rounded-xl mt-2 shadow-2xl overflow-hidden z-[100]">
@@ -385,20 +411,22 @@
       );
     }
 
+
     // ============================================================================
-    // COMPONENT: TESTBENCH TAB (Syncs with Supabase)
+    // COMPONENT: TESTBENCH TAB
     // ============================================================================
     function TestbenchTab({ user }) {
       const [station, setStation] = useState(null);
       const [gridData, setGridData] = useState({});
       const [selectedSlots, setSelectedSlots] = useState(new Set());
       const [viewMode, setViewMode] = useState('grid');
-      
+     
       const BENCH_CONFIG = {
-          'Testbench 1': [ { name: 'Rack A', start: 17, count: 18 }, { name: 'Rack B', start: 36, count: 17 }, { name: 'Rack C', start: 53, count: 18 } ],
-          'Testbench 2': [ { name: 'Rack A', start: 17, count: 18 }, { name: 'Rack B', start: 36, count: 17 }, { name: 'Rack C', start: 53, count: 18 } ]
+          'Testbench 1': [ { name: 'Rack A', start: 17, count: 18 }, { name: 'Rack B', start: 35, count: 18 }, { name: 'Rack C', start: 53, count: 18 } ],
+          'Testbench 2': [ { name: 'Rack A', start: 17, count: 18 }, { name: 'Rack B', start: 35, count: 18 }, { name: 'Rack C', start: 53, count: 18 } ]
       };
       const currentConfig = station ? (BENCH_CONFIG[station] || []) : [];
+
 
       // --- SUPABASE LIVE LOAD ---
       useEffect(() => {
@@ -406,10 +434,11 @@
               setGridData({}); // clear old data
               setSelectedSlots(new Set());
               fetchBenchData();
-              
+             
               // Optional: Realtime Subscription could go here
           }
       }, [station]);
+
 
       async function fetchBenchData() {
           // Fetch only data for this room
@@ -420,7 +449,7 @@
               data.forEach(row => {
                   // Key format in DB: "Station-RackIndex-SlotIndex"
                   // Key format in React: "RackIndex-SlotIndex"
-                  const parts = row.slot_id.split('::'); // I'll use :: as separator to be safe
+                  const parts = row.slot_id.split('::');
                   if (parts.length === 2) {
                        map[parts[1]] = row;
                   }
@@ -429,21 +458,22 @@
           }
       }
 
+
       // --- SUPABASE SAVE ---
       const updateSlot = async (key, field, value) => {
           const currentSlot = gridData[key] || {};
           const newData = { ...currentSlot, [field]: value };
-          if (!newData.location_type) newData.location_type = 'PALLET'; // Note: Snake_case for DB
+          if (!newData.location_type) newData.location_type = 'PALLET';
 
-          // 1. Optimistic Update
           setGridData(prev => ({ ...prev, [key]: newData }));
 
-          // 2. Send to DB (Upsert)
+
+          // Send to DB (Upsert)
           const dbPayload = {
               slot_id: `${station}::${key}`, // Unique ID
               station: station,
               rack: key.split('-')[0],
-              slot_index: parseInt(key.split('-')[1]),
+              slot_id: parseInt(key.split('-')[1]),
               serial: newData.serial,
               diagnosis: newData.diagnosis,
               owner: newData.owner,
@@ -451,9 +481,11 @@
               location_value: newData.location_value || newData.location // handle both names
           };
 
+
           const { error } = await supabase.from('testbench_state').upsert(dbPayload);
           if (error) console.error("Bench save error", error);
       };
+
 
       const clearSlot = async (key) => {
           // Empty local
@@ -462,33 +494,32 @@
           await supabase.from('testbench_state').delete().eq('slot_id', `${station}::${key}`);
       };
 
+
       const bulkClear = async () => {
           if (!confirm(`WIPE ${selectedSlots.size} slots?`)) return;
           const idsToDelete = Array.from(selectedSlots).map(key => `${station}::${key}`);
-          
-          // Optimistic
+         
           const newGrid = { ...gridData };
           selectedSlots.forEach(key => delete newGrid[key]);
           setGridData(newGrid);
           setSelectedSlots(new Set());
 
+
           // DB
           await supabase.from('testbench_state').delete().in('slot_id', idsToDelete);
           playSound('success');
       };
-      
+     
       const handlePaste = (e, startRIdx, startSIdx) => {
           const pasteData = e.clipboardData.getData('text');
           if (!pasteData) return;
           const lines = pasteData.split(/\r\n|\n|\r/).filter(l => l.trim() !== '');
           if (lines.length <= 1) return;
           e.preventDefault();
-          
+         
           let currentR = startRIdx;
           let currentS = startSIdx;
-          
-          // We must update one by one for DB consistency, or build a bulk upsert
-          // For simplicity, we'll iterate
+         
           lines.forEach(line => {
               const rackConfig = currentConfig[currentR];
               if (!rackConfig) return;
@@ -500,9 +531,11 @@
           playSound('success');
       };
 
+
       // Helper for selection
       const toggleSelection = (key) => { const s = new Set(selectedSlots); if(s.has(key)) s.delete(key); else s.add(key); setSelectedSlots(s); };
       const selectAllRack = (rIdx, count) => { const s = new Set(selectedSlots); for(let i=0; i<count; i++) s.add(`${rIdx}-${i}`); setSelectedSlots(s); };
+
 
       // Helper for CSV
       const downloadCSV = () => {
@@ -521,7 +554,7 @@
           const a = document.createElement('a');
           a.href = url; a.download = `${station}_Upload.csv`; a.click();
       };
-      
+     
       const handleKeyDown = (e, rIdx, sIdx) => {
           if (e.key === 'Enter') {
               e.preventDefault();
@@ -533,6 +566,7 @@
           }
       };
 
+
       if (!station) return (
           <div className="h-full flex items-center justify-center">
              <div className="grid grid-cols-2 gap-8 w-full max-w-2xl">
@@ -543,22 +577,23 @@
           </div>
       );
 
+
       return (
         <div className="h-full flex flex-col relative">
             <div className="flex justify-between items-center mb-4 px-2 bg-slate-900/80 p-3 rounded-xl border border-slate-800">
                 <div className="flex items-center gap-6">
                     <h2 className="text-xl font-bold text-white">{station}</h2>
                     <div className="flex bg-black/40 rounded p-1 border border-slate-700">
-                        <button onClick={()=>setViewMode('grid')} className={`px-4 py-1 text-[10px] font-bold uppercase rounded transition-colors ${viewMode==='grid' ? 'bg-purple-600 text-white shadow' : 'text-slate-500 hover:text-white'}`}>Grid</button>
-                        <button onClick={()=>setViewMode('list')} className={`px-4 py-1 text-[10px] font-bold uppercase rounded transition-colors ${viewMode==='list' ? 'bg-purple-600 text-white shadow' : 'text-slate-500 hover:text-white'}`}>Export</button>
+                        <button onClick={()=>setViewMode('grid')} className={`px-4 py-1 text-[10px] font-bold uppercase rounded transition-colors ${viewMode==='grid' ? 'bg-purple-600 text-white shadow' : 'text-slate-500 hover:text-white'}`}>Racks</button>
+                        <button onClick={()=>setViewMode('list')} className={`px-4 py-1 text-[10px] font-bold uppercase rounded transition-colors ${viewMode==='list' ? 'bg-purple-600 text-white shadow' : 'text-slate-500 hover:text-white'}`}>Locations</button>
                     </div>
                 </div>
                 <button onClick={() => setStation(null)} className="text-xs text-slate-500 hover:text-white underline px-2">Exit Room</button>
             </div>
-            
+           
             {viewMode === 'grid' && (
                 <div className="flex-1 overflow-x-auto custom-scrollbar pb-20">
-                    <div className="grid grid-cols-3 gap-4 min-w-[1400px] h-full pb-2"> 
+                    <div className="grid grid-cols-3 gap-4 min-w-[1400px] h-full pb-2">
                         {currentConfig.map((rack, rIdx) => (
                             <div key={rIdx} className="bg-slate-900/50 border border-slate-800 rounded-2xl flex flex-col overflow-hidden">
                                 <div className="p-3 bg-slate-900 border-b border-slate-800 flex justify-between items-center cursor-pointer hover:bg-slate-800 transition-colors" onClick={() => selectAllRack(rIdx, rack.count)}>
@@ -598,6 +633,7 @@
                 </div>
             )}
 
+
             {viewMode === 'list' && (
                 <div className="flex-1 overflow-hidden bg-slate-900/50 border border-slate-800 rounded-2xl flex flex-col">
                     <div className="p-4 border-b border-slate-800 flex justify-between items-center bg-slate-900">
@@ -629,20 +665,23 @@
       );
     }
 
+
     // ============================================================================
     // MAIN APP SHELL
     // ============================================================================
     function App() {
       const [user, setUser] = useState(null);
-      const [activeTab, setActiveTab] = useState('history'); 
+      const [activeTab, setActiveTab] = useState('history');
+
 
       if (!user) return <LoginScreen onLogin={setUser} />;
+
 
       return (
         <div className="h-screen flex flex-col bg-slate-950 p-4 lg:p-6 overflow-hidden">
             <header className="flex justify-between items-center mb-6 bg-slate-900/80 backdrop-blur border border-slate-800 p-4 rounded-2xl shadow-lg shrink-0">
                 <div className="flex items-center gap-6">
-                    <div className="flex items-center gap-3"><div className="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 flex items-center justify-center text-white font-bold">R</div><div><h1 className="text-white font-bold leading-none tracking-wide text-lg">REPAIR<span className="text-blue-500">OS</span></h1><span className="text-[10px] text-slate-500 uppercase tracking-widest font-bold">Cloud V1.0</span></div></div>
+                    <div className="flex items-center gap-3"><div className="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 flex items-center justify-center text-white font-bold">CMP</div><div><h1 className="text-white font-bold leading-none tracking-wide text-lg">CMP<span className="text-blue-500">Testing</span></h1><span className="text-[10px] text-slate-500 uppercase tracking-widest font-bold">Cloud V1.0</span></div></div>
                     <div className="flex bg-black/30 rounded-lg p-1 border border-slate-800">
                         <button onClick={()=>setActiveTab('history')} className={`px-4 py-2 rounded-md text-xs font-bold uppercase tracking-wider transition-all ${activeTab==='history' ? 'bg-slate-700 text-white shadow-lg' : 'text-slate-500 hover:text-slate-300'}`}>History</button>
                         <button onClick={()=>setActiveTab('bolton')} className={`px-4 py-2 rounded-md text-xs font-bold uppercase tracking-wider transition-all ${activeTab==='bolton' ? 'bg-blue-600 text-white shadow-lg' : 'text-slate-500 hover:text-slate-300'}`}>Bolt-On</button>
@@ -659,7 +698,7 @@
         </div>
       );
     }
-    
+   
     const root = ReactDOM.createRoot(document.getElementById('root'));
     root.render(<App />);
   </script>
