@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Repair Dashboard - Cloud Connected</title>
+  
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  
+  <style>
+      .custom-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
+      .custom-scrollbar::-webkit-scrollbar-track { background: #0f172a; }
+      .custom-scrollbar::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
+      .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #475569; }
+      input[type=number]::-webkit-inner-spin-button, 
+      input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+      .animate-fade-in { animation: fadeIn 0.3s ease-in-out; }
+      @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-300 font-sans selection:bg-blue-500 selection:text-white">
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useRef, useEffect } = React;
+
+    // ============================================================================
+    // KEYS
+    // ============================================================================
+    const SUPABASE_URL = 'https://mcvylavobvnyaxtrgijp.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_VcL8KYv7Q9fVjqVrKyVF3g_6OKxw188';
+    
+    // Initialize Database Connection
+    const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    // ============================================================================
+    // DATA LISTS
+    // ============================================================================
+    const PARTS_LIST = [
+          'Fan- 120MM 4pin (Antminer S19)',
+          'Fan- 120MM barrel (Antminer kpro/ S21)',
+          'Fan- 140MM (Whatminer)',
+          'Fan- 140MM (Antminer S21 Pro/XP/+)',
+          'Fan- 120MM (Avalon 15)',
+          'Fan- 60MM (PSU)',
+          'Fan- 120MM (Avalon)',
+          'AM CB- BB (BeagleBone)',
+          'AM CB- AML (C76) Amlogic',
+          'AM CB- AML (Barrel Connector C74)',
+          'AM CB- AML (Barrel Connector C83)',
+          'AM CB- AML (C81) S21',
+          'AM CB- Xilinx (C87)',
+          'AM CB- Xilinx (C55)',
+          'WM CB_6V10',
+          'WM CB_4V10',
+          'PSU APW121215 Universal',
+          'PSU APW121215 a',
+          'PSU APW121215 b',
+          'PSU APW121215 c',
+          'PSU APW121215 d',
+          'PSU APW121215 e',
+          'PSU APW121215 f',
+          'PSU APW121417 b',
+          'PSU APW121417 a',
+          'PSU APW171215 a (S21)',
+          'PSU APW171215 Universal (S21)',
+          'PSU P221B',
+          'PSU P221C',
+          'PSU P222B',
+          'PSU P222C',
+          'WM Hashboard adapter plate',
+          'WM Hashboard adapter plate cable',
+          'WM Hashboard Ribbon cable',
+          'AM PSU Power cable (yellow/black 6pin)',
+          'AM PSU Data cable/ Voltage regulating cable 6in',
+          'AM Hashboard Ribbon cable 6in',
+          'Fan adapter cable',
+          'Fan extension cable',
+          'Hasboard Heatsink screws',
+          'Chassis screws',
+          'Bus Bar screws',
+          'Miner Fan Grill Screws (Silver)',
+          'Miner Fan Grill Screws (Black)',
+          'PSU Fan Grill Screws (Black)',
+          'PSU Fan Grill Screws (Silver)',
+          'Miner screws- Small',
+          '120MM Miner Fan Grills (Black)',
+          '140MM Miner Fan Grills (Black)',
+          '140MM Miner Fan Grills (Silver)',
+          '60MM PSU Fan Grills (Silver)',
+          '60MM PSU Fan Grills (Black)'
+    ];
+	
+    const LOCATION_TYPES = ['PALLET', 'BIN'];
+    const OWNERSHIP_OPTIONS = ['No Owner', 'RET', 'ENT', 'CMP', 'S2H'];
+	const MODEL_OPTIONS = ['S19', 'S21', 'WHATSMINER', 'JPRO', 'MIX', 'XP', 'AVALON'];
+
+
+    // ============================================================================
+    // AUDIO HELPERS
+    // ============================================================================
+    function playSound(type) {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.connect(gain); gain.connect(ctx.destination);
+      if (type === 'success') {
+          osc.frequency.value = 1200; osc.type = 'sine';
+          gain.gain.setValueAtTime(0.5, ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.1);
+          osc.start(ctx.currentTime); osc.stop(ctx.currentTime + 0.1);
+      } else {
+          osc.frequency.value = 200; osc.type = 'triangle';
+          gain.gain.setValueAtTime(0.5, ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.3);
+          osc.start(ctx.currentTime); osc.stop(ctx.currentTime + 0.3);
+      }
+    }
+
+    // ============================================================================
+    // COMPONENT: LOGIN
+    // ============================================================================
+    function LoginScreen({ onLogin }) {
+      const [username, setUsername] = useState('');
+      const [password, setPassword] = useState('');
+      const [isRegistering, setIsRegistering] = useState(false);
+      const [users, setUsers] = useState({});
+
+      // Note: For now, users are still local. We can move users to Supabase later!
+      useEffect(() => {
+        const saved = localStorage.getItem('app_users');
+        if (saved) setUsers(JSON.parse(saved));
+      }, []);
+
+      const handleSubmit = (e) => {
+        e.preventDefault();
+        if (isRegistering) {
+            if (!username.includes('.')) return alert('Use First.Last format');
+            const newUsers = { ...users, [username.toLowerCase()]: password };
+            localStorage.setItem('app_users', JSON.stringify(newUsers));
+            setUsers(newUsers); setIsRegistering(false); alert('Created! Login now.');
+        } else {
+            if (users[username.toLowerCase()] === password) onLogin(username);
+            else alert('Invalid Login (Check caps or register)');
+        }
+      };
+
+      return (
+        <div className="min-h-screen flex items-center justify-center p-6 bg-[conic-gradient(at_top_right,_var(--tw-gradient-stops))] from-slate-900 via-slate-950 to-black">
+          <div className="w-full max-w-md bg-slate-900/50 backdrop-blur-xl border border-slate-800 p-8 rounded-3xl shadow-2xl">
+            <h1 className="text-3xl font-bold text-white text-center mb-8 tracking-tighter">REPAIR<span className="text-blue-500">OS</span></h1>
+            <form onSubmit={handleSubmit} className="space-y-4">
+                <input type="text" value={username} onChange={e=>setUsername(e.target.value)} placeholder="Username (First.Last)" className="w-full bg-black/50 border border-slate-700 rounded-xl p-4 text-white focus:border-blue-500 outline-none" />
+                <input type="password" value={password} onChange={e=>setPassword(e.target.value)} placeholder="Password" className="w-full bg-black/50 border border-slate-700 rounded-xl p-4 text-white focus:border-blue-500 outline-none" />
+                <button className="w-full bg-blue-600 hover:bg-blue-500 text-white font-bold py-4 rounded-xl transition-all shadow-[0_0_20px_rgba(37,99,235,0.3)]">
+                    {isRegistering ? 'CREATE ACCOUNT' : 'ENTER DASHBOARD'}
+                </button>
+            </form>
+            <button onClick={() => setIsRegistering(!isRegistering)} className="w-full mt-4 text-slate-500 text-xs hover:text-white transition-colors">
+                {isRegistering ? 'Back to Login' : 'Register New User'}
+            </button>
+          </div>
+        </div>
+      );
+    }
+
+    // ============================================================================
+    // COMPONENT: HISTORY TAB (Reads from Supabase)
+    // ============================================================================
+    function HistoryTab() {
+      const [query, setQuery] = useState('');
+      const [logs, setLogs] = useState([]);
+      const [loading, setLoading] = useState(false);
+
+      // Fetch logs when tab opens
+      useEffect(() => {
+          fetchLogs();
+      }, []);
+
+      async function fetchLogs() {
+          setLoading(true);
+          const { data, error } = await supabase.from('repair_logs').select('*').order('created_at', { ascending: false }).limit(100);
+          if (data) setLogs(data);
+          setLoading(false);
+      }
+
+      // Filter locally for speed
+      const results = query.trim() 
+        ? logs.filter(log => query.toLowerCase().split(/\s+/).some(term => (log.serial||'').toLowerCase().includes(term))) 
+        : logs;
+
+      return (
+        <div className="h-full flex flex-col space-y-6">
+            <div className="bg-slate-900/50 border border-slate-800 p-6 rounded-2xl">
+                <div className="flex justify-between">
+                    <h2 className="text-lg font-bold text-white mb-2">Global Database</h2>
+                    <button onClick={fetchLogs} className="text-xs text-blue-400 hover:text-white">↻ Refresh</button>
+                </div>
+                <textarea value={query} onChange={e => setQuery(e.target.value)}
+                    placeholder="Search Serial Numbers..."
+                    className="w-full h-24 bg-black/40 border border-slate-700 rounded-xl p-4 font-mono text-sm focus:border-blue-500 outline-none transition-all"
+                ></textarea>
+            </div>
+
+            <div className="flex-1 bg-slate-900/50 border border-slate-800 rounded-2xl overflow-hidden flex flex-col">
+                <div className="p-4 border-b border-slate-800 flex justify-between items-center">
+                    <span className="text-xs font-bold uppercase tracking-wider text-slate-500">Recent Records</span>
+                    <span className="text-xs bg-blue-500/10 text-blue-400 px-2 py-1 rounded border border-blue-500/20">{results.length} Matches</span>
+                </div>
+                <div className="flex-1 overflow-auto custom-scrollbar">
+                    {loading ? <div className="p-10 text-center text-slate-500 animate-pulse">Loading Database...</div> : (
+                        <table className="w-full text-left">
+                            <thead className="bg-black/40 text-xs uppercase text-slate-500 sticky top-0 backdrop-blur-sm">
+                                <tr><th className="p-4">Serial</th><th className="p-4">Date</th><th className="p-4">Tech</th><th className="p-4">Work Done</th></tr>
+                            </thead>
+                            <tbody className="divide-y divide-slate-800/50">
+                                {results.map(r => (
+                                    <tr key={r.id} className="hover:bg-white/5 transition-colors">
+                                        <td className="p-4 font-mono text-white">{r.serial}</td>
+                                        <td className="p-4 text-sm text-slate-400">{r.date} <span className="text-xs opacity-50 block">{r.timestamp}</span></td>
+                                        <td className="p-4 text-sm text-blue-400 font-bold">{r.tech_name}</td>
+                                        <td className="p-4"><div className="flex flex-wrap gap-1">{(r.parts||[]).map((p,i)=><span key={i} className="text-xs bg-slate-800 px-1.5 py-0.5 rounded border border-slate-700">{p.quantity > 1 && <b>{p.quantity}x </b>}{p.part}</span>)}</div></td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    )}
+                </div>
+            </div>
+        </div>
+      );
+    }
+
+    // ============================================================================
+    // COMPONENT: BOLT-ON TAB (Writes to Supabase)
+    // ============================================================================
+    function BoltOnTab({ user }) {
+      const [station, setStation] = useState(null); 
+      const [serial, setSerial] = useState('');
+      const [parts, setParts] = useState([]);
+      const [input, setInput] = useState('');
+      const [qtyMode, setQtyMode] = useState(false);
+      const [pendingPart, setPendingPart] = useState(null);
+      const [suggestions, setSuggestions] = useState([]);
+      const [recentLogs, setRecentLogs] = useState([]); // Local history for this session
+      const inputRef = useRef(null);
+
+      useEffect(() => { if(station && inputRef.current) inputRef.current.focus(); }, [station, serial, qtyMode, parts]);
+
+      // --- SUPABASE SAVE ---
+      const save = async () => {
+          if (!serial) return;
+
+          const newEntry = {
+              serial: serial,
+              parts: parts, // JSON array
+              tech_name: user,
+              station: station,
+              timestamp: new Date().toLocaleTimeString(),
+              date: new Date().toLocaleDateString()
+          };
+
+          // 1. Optimistic Update (Show it immediately)
+          setRecentLogs([newEntry, ...recentLogs]);
+          setSerial(''); setParts([]); setInput('');
+          playSound('success');
+
+          // 2. Send to Cloud
+          const { error } = await supabase.from('repair_logs').insert([newEntry]);
+          if (error) {
+              console.error('Save failed:', error);
+              alert('Error saving to database! Check console.');
+          }
+      };
+
+      // --- EDIT LOGIC (Pulls from local session history) ---
+      const handleEdit = (entry, index) => {
+          if (serial && !confirm("Discard current unsaved repair?")) return;
+          setSerial(entry.serial);
+          setParts(entry.parts);
+          // Remove from local list so we don't duplicate
+          const newList = [...recentLogs];
+          newList.splice(index, 1);
+          setRecentLogs(newList);
+      };
+
+      const handleScan = (e) => {
+          if (e.key !== 'Enter') return;
+          const val = input.trim();
+          if(!val) return;
+          if (!serial) { setSerial(val); setInput(''); playSound('success'); } 
+          else if (qtyMode) {
+              const q = parseInt(val);
+              if(q > 0) { addPart(pendingPart, q); setQtyMode(false); setPendingPart(null); setInput(''); playSound('success'); } 
+              else { playSound('error'); }
+          } else {
+              const match = PARTS_LIST.find(p => p.toLowerCase() === val.toLowerCase()) || val;
+              addPart(match, 1); setInput(''); playSound('success');
+          }
+      };
+      
+      const handleInput = (e) => {
+          const val = e.target.value; setInput(val);
+          if (serial && !qtyMode && val) setSuggestions(PARTS_LIST.filter(p => p.toLowerCase().includes(val.toLowerCase())).slice(0, 8));
+          else setSuggestions([]);
+      };
+
+      const addPart = (name, qty) => {
+          const exists = parts.find(p => p.part === name);
+          if (exists) setParts(parts.map(p => p.id === exists.id ? {...p, quantity: p.quantity + qty} : p));
+          else setParts([...parts, { id: Date.now(), part: name, quantity: qty }]);
+      };
+
+      if (!station) return (
+          <div className="h-full flex items-center justify-center">
+             <div className="grid grid-cols-2 gap-8 w-full max-w-2xl">
+                 {['Bolt-On 1', 'Bolt-On 2'].map(s => (
+                     <button key={s} onClick={() => setStation(s)} className="h-64 bg-slate-900 border border-slate-800 rounded-3xl hover:border-blue-500 transition-all hover:scale-[1.02] shadow-2xl"><h3 className="text-3xl font-bold text-white">{s}</h3></button>
+                 ))}
+             </div>
+          </div>
+      );
+
+      return (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 h-full">
+            <div className="flex flex-col space-y-6">
+                <div className="bg-slate-900/50 border border-slate-800 p-6 rounded-2xl relative z-20"> 
+                    <div className="flex justify-between items-start mb-6">
+                        <div><p className="text-xs font-bold text-slate-500 uppercase tracking-widest">Active Station</p><h2 className="text-2xl font-bold text-white">{station}</h2></div>
+                        <button onClick={() => setStation(null)} className="text-xs text-slate-500 hover:text-white underline">Change</button>
+                    </div>
+                    <div className="relative z-50"> 
+                        <input ref={inputRef} type="text" value={input} onChange={handleInput} onKeyDown={handleScan} placeholder={!serial ? "Scan Serial..." : qtyMode ? "Enter Quantity..." : "Scan Part..."} className="w-full bg-black/40 border border-slate-700 text-2xl p-4 rounded-xl text-white focus:border-blue-500 outline-none font-mono" />
+                        {suggestions.length > 0 && (
+                            <div className="absolute top-full left-0 w-full bg-slate-800 border border-slate-600 rounded-xl mt-2 shadow-2xl overflow-hidden z-[100]">
+                                {suggestions.map(s => <div key={s} onClick={() => { addPart(s, 1); setSuggestions([]); setInput(''); inputRef.current.focus(); }} className="p-3 hover:bg-blue-600 cursor-pointer border-b border-slate-700 text-slate-200">{s}</div>)}
+                            </div>
+                        )}
+                    </div>
+                    <div className="mt-4 p-4 bg-slate-950/50 rounded-xl border border-slate-800">
+                        <label className="text-xs text-slate-500 block mb-1">CURRENT UNIT</label>
+                        <span className="text-xl font-mono text-white">{serial || "WAITING FOR SCAN..."}</span>
+                    </div>
+                </div>
+                <div className="flex-1 bg-slate-900/50 border border-slate-800 p-6 rounded-2xl overflow-hidden flex flex-col z-10">
+                    <h3 className="text-xs font-bold text-slate-500 uppercase tracking-widest mb-4">Replaced Parts</h3>
+                    <div className="flex-1 overflow-auto custom-scrollbar space-y-2">
+                        {parts.map(p => (
+                            <div key={p.id} className="flex justify-between items-center p-3 bg-slate-950/50 border border-slate-800 rounded-lg">
+                                <span className="text-sm">{p.part}</span>
+                                <div className="flex items-center gap-2">
+                                    <div className="bg-slate-900 px-2 rounded border border-slate-700 flex items-center">
+                                        <button onClick={()=>addPart(p.part, -1)} className="px-2 text-slate-500">-</button><span className="w-6 text-center font-mono text-sm">{p.quantity}</span><button onClick={()=>addPart(p.part, 1)} className="px-2 text-slate-500">+</button>
+                                    </div>
+                                    <button onClick={()=>setParts(parts.filter(x=>x.id!==p.id))} className="text-red-500">✕</button>
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                    <div className="mt-4 pt-4 border-t border-slate-800 flex gap-2">
+                         <button onClick={save} disabled={!serial} className="flex-1 bg-green-600 hover:bg-green-500 disabled:bg-slate-800 disabled:text-slate-600 text-white font-bold py-3 rounded-xl transition-all">COMPLETE REPAIR</button>
+                         <button onClick={()=>{setSerial(''); setParts([]);}} disabled={!serial} className="px-4 bg-red-900/20 text-red-400 rounded-xl font-bold border border-red-900/30">RESET</button>
+                    </div>
+                </div>
+            </div>
+            <div className="bg-slate-900/50 border border-slate-800 p-6 rounded-2xl overflow-hidden flex flex-col h-full z-0">
+                <h3 className="text-xs font-bold text-slate-500 uppercase tracking-widest mb-4">Session History (Local)</h3>
+                <div className="flex-1 overflow-auto custom-scrollbar">
+                    {recentLogs.map((l, idx) => (
+                        <div key={idx} className="mb-2 p-3 bg-slate-950/30 border border-slate-800/50 rounded-lg group hover:border-blue-500/50 transition-colors">
+                            <div className="flex justify-between items-center mb-2">
+                                <div><span className="font-mono text-white text-sm font-bold block">{l.serial}</span><span className="text-[10px] text-slate-500">{l.timestamp}</span></div>
+                                <button onClick={() => handleEdit(l, idx)} className="text-[10px] bg-blue-900/30 text-blue-400 px-3 py-1 rounded border border-blue-500/30 hover:bg-blue-600 hover:text-white transition-all">EDIT</button>
+                            </div>
+                            <div className="text-xs text-slate-400 flex flex-wrap gap-1">{l.parts.map((p, i) => <span key={i} className="bg-slate-900 px-1 rounded border border-slate-800">{p.quantity > 1 && <b>{p.quantity}x </b>}{p.part}</span>)}</div>
+                        </div>
+                    ))}
+                </div>
+            </div>
+        </div>
+      );
+    }
+
+    // ============================================================================
+    // COMPONENT: TESTBENCH TAB (Syncs with Supabase)
+    // ============================================================================
+    function TestbenchTab({ user }) {
+      const [station, setStation] = useState(null);
+      const [gridData, setGridData] = useState({});
+      const [selectedSlots, setSelectedSlots] = useState(new Set());
+      const [viewMode, setViewMode] = useState('grid');
+      
+      const BENCH_CONFIG = {
+          'Testbench 1': [ { name: 'Rack A', start: 17, count: 18 }, { name: 'Rack B', start: 36, count: 17 }, { name: 'Rack C', start: 53, count: 18 } ],
+          'Testbench 2': [ { name: 'Rack A', start: 17, count: 18 }, { name: 'Rack B', start: 36, count: 17 }, { name: 'Rack C', start: 53, count: 18 } ]
+      };
+      const currentConfig = station ? (BENCH_CONFIG[station] || []) : [];
+
+      // --- SUPABASE LIVE LOAD ---
+      useEffect(() => {
+          if(station) {
+              setGridData({}); // clear old data
+              setSelectedSlots(new Set());
+              fetchBenchData();
+              
+              // Optional: Realtime Subscription could go here
+          }
+      }, [station]);
+
+      async function fetchBenchData() {
+          // Fetch only data for this room
+          const { data, error } = await supabase.from('testbench_state').select('*').eq('station', station);
+          if (data) {
+              // Convert Array [ {slot_id: 'Testbench 1-0-0', ...} ] to Object { '0-0': ... }
+              const map = {};
+              data.forEach(row => {
+                  // Key format in DB: "Station-RackIndex-SlotIndex"
+                  // Key format in React: "RackIndex-SlotIndex"
+                  const parts = row.slot_id.split('::'); // I'll use :: as separator to be safe
+                  if (parts.length === 2) {
+                       map[parts[1]] = row;
+                  }
+              });
+              setGridData(map);
+          }
+      }
+
+      // --- SUPABASE SAVE ---
+      const updateSlot = async (key, field, value) => {
+          const currentSlot = gridData[key] || {};
+          const newData = { ...currentSlot, [field]: value };
+          if (!newData.location_type) newData.location_type = 'PALLET'; // Note: Snake_case for DB
+
+          // 1. Optimistic Update
+          setGridData(prev => ({ ...prev, [key]: newData }));
+
+          // 2. Send to DB (Upsert)
+          const dbPayload = {
+              slot_id: `${station}::${key}`, // Unique ID
+              station: station,
+              rack: key.split('-')[0],
+              slot_index: parseInt(key.split('-')[1]),
+              serial: newData.serial,
+              diagnosis: newData.diagnosis,
+              owner: newData.owner,
+              location_type: newData.location_type,
+              location_value: newData.location_value || newData.location // handle both names
+          };
+
+          const { error } = await supabase.from('testbench_state').upsert(dbPayload);
+          if (error) console.error("Bench save error", error);
+      };
+
+      const clearSlot = async (key) => {
+          // Empty local
+          setGridData(prev => ({ ...prev, [key]: {} }));
+          // Delete from DB (or set nulls)
+          await supabase.from('testbench_state').delete().eq('slot_id', `${station}::${key}`);
+      };
+
+      const bulkClear = async () => {
+          if (!confirm(`WIPE ${selectedSlots.size} slots?`)) return;
+          const idsToDelete = Array.from(selectedSlots).map(key => `${station}::${key}`);
+          
+          // Optimistic
+          const newGrid = { ...gridData };
+          selectedSlots.forEach(key => delete newGrid[key]);
+          setGridData(newGrid);
+          setSelectedSlots(new Set());
+
+          // DB
+          await supabase.from('testbench_state').delete().in('slot_id', idsToDelete);
+          playSound('success');
+      };
+      
+      const handlePaste = (e, startRIdx, startSIdx) => {
+          const pasteData = e.clipboardData.getData('text');
+          if (!pasteData) return;
+          const lines = pasteData.split(/\r\n|\n|\r/).filter(l => l.trim() !== '');
+          if (lines.length <= 1) return;
+          e.preventDefault();
+          
+          let currentR = startRIdx;
+          let currentS = startSIdx;
+          
+          // We must update one by one for DB consistency, or build a bulk upsert
+          // For simplicity, we'll iterate
+          lines.forEach(line => {
+              const rackConfig = currentConfig[currentR];
+              if (!rackConfig) return;
+              const key = `${currentR}-${currentS}`;
+              updateSlot(key, 'serial', line.trim());
+              currentS++;
+              if (currentS >= rackConfig.count) { currentR++; currentS = 0; }
+          });
+          playSound('success');
+      };
+
+      // Helper for selection
+      const toggleSelection = (key) => { const s = new Set(selectedSlots); if(s.has(key)) s.delete(key); else s.add(key); setSelectedSlots(s); };
+      const selectAllRack = (rIdx, count) => { const s = new Set(selectedSlots); for(let i=0; i<count; i++) s.add(`${rIdx}-${i}`); setSelectedSlots(s); };
+
+      // Helper for CSV
+      const downloadCSV = () => {
+          let csv = 'sn,locationType,locationValue\n';
+          currentConfig.forEach((rack, rIdx) => {
+              for(let sIdx=0; sIdx < rack.count; sIdx++) {
+                  const key = `${rIdx}-${sIdx}`;
+                  const data = gridData[key];
+                  if (data && data.serial) {
+                      csv += `${data.serial},${data.location_type||'PALLET'},${(data.location_value||'').replace(/,/g,' ')}\n`;
+                  }
+              }
+          });
+          const blob = new Blob([csv], { type: 'text/csv' });
+          const url = window.URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url; a.download = `${station}_Upload.csv`; a.click();
+      };
+      
+      const handleKeyDown = (e, rIdx, sIdx) => {
+          if (e.key === 'Enter') {
+              e.preventDefault();
+              const currentRack = currentConfig[rIdx];
+              let nextR = rIdx; let nextS = sIdx + 1;
+              if (nextS >= currentRack.count) { nextR = rIdx + 1; nextS = 0; }
+              const nextEl = document.getElementById(`serial-${nextR}-${nextS}`);
+              if (nextEl) { nextEl.focus(); nextEl.select(); }
+          }
+      };
+
+      if (!station) return (
+          <div className="h-full flex items-center justify-center">
+             <div className="grid grid-cols-2 gap-8 w-full max-w-2xl">
+                 {Object.keys(BENCH_CONFIG).map(s => (
+                     <button key={s} onClick={() => setStation(s)} className="h-64 bg-slate-900 border border-slate-800 rounded-3xl hover:border-purple-500 transition-all hover:scale-[1.02] shadow-2xl"><h3 className="text-3xl font-bold text-white">{s}</h3></button>
+                 ))}
+             </div>
+          </div>
+      );
+
+      return (
+        <div className="h-full flex flex-col relative">
+            <div className="flex justify-between items-center mb-4 px-2 bg-slate-900/80 p-3 rounded-xl border border-slate-800">
+                <div className="flex items-center gap-6">
+                    <h2 className="text-xl font-bold text-white">{station}</h2>
+                    <div className="flex bg-black/40 rounded p-1 border border-slate-700">
+                        <button onClick={()=>setViewMode('grid')} className={`px-4 py-1 text-[10px] font-bold uppercase rounded transition-colors ${viewMode==='grid' ? 'bg-purple-600 text-white shadow' : 'text-slate-500 hover:text-white'}`}>Grid</button>
+                        <button onClick={()=>setViewMode('list')} className={`px-4 py-1 text-[10px] font-bold uppercase rounded transition-colors ${viewMode==='list' ? 'bg-purple-600 text-white shadow' : 'text-slate-500 hover:text-white'}`}>Export</button>
+                    </div>
+                </div>
+                <button onClick={() => setStation(null)} className="text-xs text-slate-500 hover:text-white underline px-2">Exit Room</button>
+            </div>
+            
+            {viewMode === 'grid' && (
+                <div className="flex-1 overflow-x-auto custom-scrollbar pb-20">
+                    <div className="grid grid-cols-3 gap-4 min-w-[1400px] h-full pb-2"> 
+                        {currentConfig.map((rack, rIdx) => (
+                            <div key={rIdx} className="bg-slate-900/50 border border-slate-800 rounded-2xl flex flex-col overflow-hidden">
+                                <div className="p-3 bg-slate-900 border-b border-slate-800 flex justify-between items-center cursor-pointer hover:bg-slate-800 transition-colors" onClick={() => selectAllRack(rIdx, rack.count)}>
+                                    <span className="font-bold text-slate-400 uppercase tracking-widest text-xs">{rack.name}</span>
+                                    <span className="text-[9px] text-blue-500 uppercase">SELECT ALL</span>
+                                </div>
+                                <div className="flex-1 overflow-y-auto custom-scrollbar p-2 space-y-1">
+                                    {Array.from({ length: rack.count }).map((_, sIdx) => {
+                                        const key = `${rIdx}-${sIdx}`;
+                                        const data = gridData[key] || {};
+                                        const displayNumber = rack.start + sIdx;
+                                        const isSelected = selectedSlots.has(key);
+                                        return (
+                                            <div key={sIdx} className={`flex items-center gap-2 p-1 rounded border transition-colors ${isSelected ? 'bg-blue-900/20 border-blue-500/50' : 'bg-slate-950/50 border-slate-800/50 hover:border-slate-700'}`}>
+                                                <div onClick={() => toggleSelection(key)} className={`w-8 text-center text-[10px] font-mono font-bold py-2 rounded cursor-pointer select-none ${isSelected ? 'bg-blue-600 text-white' : 'bg-slate-900/50 text-slate-500 hover:bg-slate-800'}`}>{displayNumber}</div>
+                                                <input id={`serial-${rIdx}-${sIdx}`} type="text" placeholder="Scan Serial..." value={data.serial||''} onChange={e=>updateSlot(key,'serial',e.target.value)} onPaste={(e) => handlePaste(e, rIdx, sIdx)} onKeyDown={(e) => handleKeyDown(e, rIdx, sIdx)} className="flex-1 bg-white/5 border border-slate-700 rounded px-2 py-2 text-xs text-white placeholder-slate-600 focus:bg-blue-900/20 focus:border-blue-500 outline-none font-mono" />
+                                                <input type="text" placeholder="Loc..." value={data.location_value||''} onChange={e=>updateSlot(key,'location_value',e.target.value)} className="w-16 bg-black/40 border border-slate-800 rounded px-1 py-2 text-[10px] text-slate-300 focus:border-purple-500 outline-none text-center" />
+                                                <input type="text" placeholder="Status..." value={data.diagnosis||''} onChange={e=>updateSlot(key,'diagnosis',e.target.value)} className="w-48 bg-black/40 border border-slate-800 rounded px-2 py-2 text-[10px] text-slate-300 focus:border-purple-500 outline-none" />
+                                                <select value={data.owner||''} onChange={e=>updateSlot(key,'owner',e.target.value)} className="w-16 bg-black/40 border border-slate-800 rounded px-1 py-2 text-[10px] text-slate-500 focus:text-white outline-none appearance-none"><option value="">Owner</option>{OWNERSHIP_OPTIONS.map(o=><option key={o} value={o}>{o}</option>)}</select>
+                                                <button onClick={() => clearSlot(key)} className="text-slate-600 hover:text-red-500 px-1">✕</button>
+                                            </div>
+                                        );
+                                    })}
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                    {/* BULK EDIT BAR */}
+                    {selectedSlots.size > 0 && (
+                        <div className="absolute bottom-4 left-1/2 -translate-x-1/2 bg-slate-800 border border-slate-600 rounded-xl shadow-2xl p-4 flex items-center gap-4 z-50">
+                            <span className="text-white font-bold text-sm">{selectedSlots.size} Items</span>
+                            <div className="h-6 w-px bg-slate-600"></div>
+                            <button onClick={bulkClear} className="bg-red-900/50 hover:bg-red-600 text-red-200 hover:text-white text-xs font-bold px-3 py-1 rounded border border-red-800 transition-colors">Clear Data</button>
+                            <button onClick={() => setSelectedSlots(new Set())} className="ml-2 text-slate-400 hover:text-white">✕</button>
+                        </div>
+                    )}
+                </div>
+            )}
+
+            {viewMode === 'list' && (
+                <div className="flex-1 overflow-hidden bg-slate-900/50 border border-slate-800 rounded-2xl flex flex-col">
+                    <div className="p-4 border-b border-slate-800 flex justify-between items-center bg-slate-900">
+                        <h3 className="text-sm font-bold text-white">Prepare Export</h3>
+                        <button onClick={downloadCSV} className="bg-green-600 hover:bg-green-500 text-white text-xs font-bold px-6 py-2 rounded-lg flex items-center gap-2"><span>⬇</span> CSV</button>
+                    </div>
+                    <div className="flex-1 overflow-auto custom-scrollbar">
+                        <table className="w-full text-left border-collapse">
+                            <thead className="bg-black/40 text-xs uppercase text-slate-500 sticky top-0"><tr><th className="p-4 w-24">Slot</th><th className="p-4">Serial</th><th className="p-4">Location Type</th><th className="p-4">Location Value</th></tr></thead>
+                            <tbody className="divide-y divide-slate-800/50">
+                                {currentConfig.flatMap((rack, rIdx) => Array.from({ length: rack.count }).map((_, sIdx) => {
+                                        const key = `${rIdx}-${sIdx}`; const data = gridData[key]; const displayNumber = rack.start + sIdx;
+                                        if (!data || !data.serial) return null;
+                                        return (
+                                            <tr key={key} className="hover:bg-white/5 transition-colors">
+                                                <td className="p-4 text-xs font-mono text-slate-500">{displayNumber}</td>
+                                                <td className="p-4 font-mono text-white">{data.serial}</td>
+                                                <td className="p-4"><select value={data.location_type || 'PALLET'} onChange={(e) => updateSlot(key, 'location_type', e.target.value)} className="bg-black/40 border border-slate-700 rounded px-2 py-1 text-xs text-blue-400 font-bold outline-none cursor-pointer">{LOCATION_TYPES.map(t => <option key={t} value={t}>{t}</option>)}</select></td>
+                                                <td className="p-4 font-mono text-slate-300">{data.location_value || '--'}</td>
+                                            </tr>
+                                        );
+                                }))}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            )}
+        </div>
+      );
+    }
+
+    // ============================================================================
+    // MAIN APP SHELL
+    // ============================================================================
+    function App() {
+      const [user, setUser] = useState(null);
+      const [activeTab, setActiveTab] = useState('history'); 
+
+      if (!user) return <LoginScreen onLogin={setUser} />;
+
+      return (
+        <div className="h-screen flex flex-col bg-slate-950 p-4 lg:p-6 overflow-hidden">
+            <header className="flex justify-between items-center mb-6 bg-slate-900/80 backdrop-blur border border-slate-800 p-4 rounded-2xl shadow-lg shrink-0">
+                <div className="flex items-center gap-6">
+                    <div className="flex items-center gap-3"><div className="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 flex items-center justify-center text-white font-bold">R</div><div><h1 className="text-white font-bold leading-none tracking-wide text-lg">REPAIR<span className="text-blue-500">OS</span></h1><span className="text-[10px] text-slate-500 uppercase tracking-widest font-bold">Cloud V1.0</span></div></div>
+                    <div className="flex bg-black/30 rounded-lg p-1 border border-slate-800">
+                        <button onClick={()=>setActiveTab('history')} className={`px-4 py-2 rounded-md text-xs font-bold uppercase tracking-wider transition-all ${activeTab==='history' ? 'bg-slate-700 text-white shadow-lg' : 'text-slate-500 hover:text-slate-300'}`}>History</button>
+                        <button onClick={()=>setActiveTab('bolton')} className={`px-4 py-2 rounded-md text-xs font-bold uppercase tracking-wider transition-all ${activeTab==='bolton' ? 'bg-blue-600 text-white shadow-lg' : 'text-slate-500 hover:text-slate-300'}`}>Bolt-On</button>
+                        <button onClick={()=>setActiveTab('testbench')} className={`px-4 py-2 rounded-md text-xs font-bold uppercase tracking-wider transition-all ${activeTab==='testbench' ? 'bg-purple-600 text-white shadow-lg' : 'text-slate-500 hover:text-slate-300'}`}>Testbench</button>
+                    </div>
+                </div>
+                <div className="flex items-center gap-4"><div className="text-right"><div className="text-white font-bold text-sm">{user}</div><div className="text-[10px] text-slate-500 uppercase tracking-wider">Technician</div></div><button onClick={()=>setUser(null)} className="h-10 w-10 rounded-full bg-slate-800 hover:bg-red-900/30 text-slate-400 hover:text-red-400 border border-slate-700">✕</button></div>
+            </header>
+            <main className="flex-1 overflow-hidden relative">
+                {activeTab === 'history' && <HistoryTab />}
+                {activeTab === 'bolton' && <BoltOnTab user={user} />}
+                {activeTab === 'testbench' && <TestbenchTab user={user} />}
+            </main>
+        </div>
+      );
+    }
+    
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+</body>
+</html>
